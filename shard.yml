@@ -1,0 +1,7 @@
+name: kino-ogg
+version: 0.1.0
+description: Pure-Crystal RFC 3533 Ogg container muxer and demuxer over IO streams
+crystal: ">= 1.19.1"
+license: MIT
+authors:
+  - Stephen Belanger <admin@stephenbelanger.com>
