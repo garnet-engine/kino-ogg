@@ -39,7 +39,7 @@ module Kino::Ogg
     def read_page : Page?
       loop do
         page = read_raw_page
-        return nil unless page
+        return unless page
         return page if @serial_number.nil? || page.serial_number == @serial_number
       end
     end
@@ -57,7 +57,7 @@ module Kino::Ogg
 
     def last_granule_position(serial : UInt32? = nil) : Int64?
       bounds = try_seek_bounds
-      return nil unless bounds
+      return unless bounds
 
       saved_pos, file_size = bounds
       begin
@@ -83,7 +83,7 @@ module Kino::Ogg
     end
 
     private def read_raw_page : Page?
-      return nil unless find_capture_pattern
+      return unless find_capture_pattern
 
       header = StaticArray(UInt8, 27).new(0_u8)
       header_slice = header.to_slice
@@ -361,13 +361,11 @@ module Kino::Ogg
         page.continued? ? current : page_offset
       elsif page.ends_with_incomplete_packet?
         page_offset
-      else
-        nil
       end
     end
 
     private def find_last_granule(file_size : Int64, target_serial : UInt32?) : Int64?
-      return nil if file_size == 0
+      return if file_size == 0
 
       window_end = file_size
       while window_end > 0
@@ -413,14 +411,14 @@ module Kino::Ogg
 
       while pos < limit + 3
         byte = @io.read_byte
-        return nil unless byte
+        return unless byte
         pos += 1
 
         matched = advance_capture_match(matched, byte)
         next unless matched == 4
 
         candidate = pos - 4
-        return nil if candidate >= limit
+        return if candidate >= limit
 
         page = try_read_page_after_capture
         if page
@@ -453,21 +451,21 @@ module Kino::Ogg
       header = StaticArray(UInt8, 27).new(0_u8)
       header_slice = header.to_slice
       header_slice[0, 4].copy_from(Page::CAPTURE_PATTERN)
-      return nil unless try_read_exact(header_slice[4, 23])
-      return nil unless header_slice[4] == 0_u8
+      return unless try_read_exact(header_slice[4, 23])
+      return unless header_slice[4] == 0_u8
 
       segment_count = header_slice[26].to_i
       segment_table = Bytes.new(segment_count)
-      return nil if segment_count > 0 && !try_read_exact(segment_table)
+      return if segment_count > 0 && !try_read_exact(segment_table)
 
       payload_size = sum_segments(segment_table)
       payload = Bytes.new(payload_size)
-      return nil if payload_size > 0 && !try_read_exact(payload)
+      return if payload_size > 0 && !try_read_exact(payload)
 
       checksum = IO::ByteFormat::LittleEndian.decode(UInt32, header_slice[22, 4])
       if @verify_crc
         computed = compute_page_crc(header_slice, segment_table, payload)
-        return nil unless computed == checksum
+        return unless computed == checksum
       end
 
       build_page(header_slice, checksum, segment_table, payload)
